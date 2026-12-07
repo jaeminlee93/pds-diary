@@ -1,0 +1,11 @@
+# PDS 다이어리 API (Cloudflare Workers + D1)
+name = "pds-diary-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pds-diary"
+# wrangler d1 create pds-diary 실행 후 나온 ID로 교체
+database_id = "1471d221-5653-4608-9c84-d1956481dd07"
+migrations_dir = "migrations"

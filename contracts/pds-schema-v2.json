@@ -1,0 +1,594 @@
+{
+  "schema_version": "pds-schema-v2",
+  "database": "Cloudflare D1 (SQLite)",
+  "migration": "worker/migrations/0001_init.sql",
+  "time_rules": {
+    "timestamps": "ISO 8601 UTC 문자열 (예: 2026-12-07T09:30:00.000Z)",
+    "dates": "YYYY-MM-DD, Asia/Seoul 기준 날짜",
+    "minutes": "모든 예상·실제 시간은 분 단위 정수 (0 이상)",
+    "today": "서버가 Asia/Seoul(UTC+9)로 계산한 날짜"
+  },
+  "text_rules": {
+    "trim": "모든 문자열은 앞뒤 공백 제거 후 저장",
+    "max_length": {
+      "title": 200,
+      "success_criteria": 1000,
+      "blocker": 1000,
+      "improvement": 1000,
+      "tag": 30,
+      "tags_count": 10
+    },
+    "html": "서버는 HTML을 그대로 저장, 화면은 textContent로만 표시"
+  },
+  "tables": [
+    {
+      "name": "plans",
+      "description_ko": "계획 (최신 값)",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "PRIMARY KEY",
+            "AUTOINCREMENT"
+          ],
+          "description_ko": "계획 id"
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "1~200자"
+          ],
+          "description_ko": "계획 제목"
+        },
+        {
+          "name": "period_start",
+          "type": "TEXT(DATE)",
+          "nullable": false,
+          "constraints": [
+            "YYYY-MM-DD"
+          ],
+          "description_ko": "기간 시작일"
+        },
+        {
+          "name": "period_end",
+          "type": "TEXT(DATE)",
+          "nullable": false,
+          "constraints": [
+            "YYYY-MM-DD",
+            "period_end >= period_start"
+          ],
+          "description_ko": "기간 종료일"
+        },
+        {
+          "name": "priority",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "IN (1,2,3)"
+          ],
+          "description_ko": "우선순위 1 높음·2 보통·3 낮음"
+        },
+        {
+          "name": "success_criteria",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "0~1000자",
+            "DEFAULT ''"
+          ],
+          "description_ko": "성공 기준"
+        },
+        {
+          "name": "estimated_minutes",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            ">= 0"
+          ],
+          "description_ko": "예상 시간(분)"
+        },
+        {
+          "name": "applied_retro_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "constraints": [
+            "FK retros.id",
+            "ON DELETE SET NULL"
+          ],
+          "description_ko": "이 계획에 반영한 개선점"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "생성 시각"
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "수정 시각"
+        }
+      ]
+    },
+    {
+      "name": "plan_revisions",
+      "description_ko": "계획 수정 이력 스냅숏 (추가만, 수정 금지)",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "PRIMARY KEY",
+            "AUTOINCREMENT"
+          ],
+          "description_ko": "이력 id"
+        },
+        {
+          "name": "plan_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "FK plans.id"
+          ],
+          "description_ko": "대상 계획"
+        },
+        {
+          "name": "revision_no",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            ">= 1",
+            "UNIQUE(plan_id, revision_no)"
+          ],
+          "description_ko": "1 = 최초 계획, 수정마다 +1"
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "1~200자"
+          ],
+          "description_ko": "당시 제목"
+        },
+        {
+          "name": "period_start",
+          "type": "TEXT(DATE)",
+          "nullable": false,
+          "constraints": [
+            "YYYY-MM-DD"
+          ],
+          "description_ko": "당시 시작일"
+        },
+        {
+          "name": "period_end",
+          "type": "TEXT(DATE)",
+          "nullable": false,
+          "constraints": [
+            "YYYY-MM-DD",
+            "period_end >= period_start"
+          ],
+          "description_ko": "당시 종료일"
+        },
+        {
+          "name": "priority",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "IN (1,2,3)"
+          ],
+          "description_ko": "당시 우선순위"
+        },
+        {
+          "name": "success_criteria",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "0~1000자"
+          ],
+          "description_ko": "당시 성공 기준"
+        },
+        {
+          "name": "estimated_minutes",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            ">= 0"
+          ],
+          "description_ko": "당시 예상 시간(분)"
+        },
+        {
+          "name": "revised_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "스냅숏 저장 시각"
+        }
+      ]
+    },
+    {
+      "name": "todos",
+      "description_ko": "할 일 (Do)",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "PRIMARY KEY",
+            "AUTOINCREMENT"
+          ],
+          "description_ko": "할 일 id"
+        },
+        {
+          "name": "plan_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "FK plans.id"
+          ],
+          "description_ko": "소속 계획"
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "1~200자"
+          ],
+          "description_ko": "할 일 제목"
+        },
+        {
+          "name": "due_date",
+          "type": "TEXT(DATE)",
+          "nullable": true,
+          "constraints": [
+            "YYYY-MM-DD"
+          ],
+          "description_ko": "마감일 (없으면 NULL)"
+        },
+        {
+          "name": "priority",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "IN (1,2,3)"
+          ],
+          "description_ko": "우선순위"
+        },
+        {
+          "name": "tags",
+          "type": "TEXT(JSON)",
+          "nullable": false,
+          "constraints": [
+            "JSON 배열",
+            "태그당 1~30자",
+            "최대 10개",
+            "중복·빈 값 제거"
+          ],
+          "description_ko": "태그 목록 (API에서는 배열)"
+        },
+        {
+          "name": "estimated_minutes",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            ">= 0"
+          ],
+          "description_ko": "예상 시간(분)"
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "IN ('open','done')",
+            "DEFAULT 'open'"
+          ],
+          "description_ko": "상태"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "생성 시각"
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "수정 시각"
+        },
+        {
+          "name": "deleted_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": true,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "삭제 표시 시각 (NULL = 살아 있음)"
+        }
+      ]
+    },
+    {
+      "name": "completions",
+      "description_ko": "완료 기록 (할 일당 최대 1건)",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "PRIMARY KEY",
+            "AUTOINCREMENT"
+          ],
+          "description_ko": "완료 id"
+        },
+        {
+          "name": "todo_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "FK todos.id",
+            "UNIQUE"
+          ],
+          "description_ko": "완료한 할 일"
+        },
+        {
+          "name": "idempotency_key",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "UNIQUE",
+            "1~200자"
+          ],
+          "description_ko": "Idempotency-Key 헤더 값"
+        },
+        {
+          "name": "completed_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "완료 시각"
+        }
+      ]
+    },
+    {
+      "name": "run_logs",
+      "description_ko": "실행 기록",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "PRIMARY KEY",
+            "AUTOINCREMENT"
+          ],
+          "description_ko": "실행 기록 id"
+        },
+        {
+          "name": "todo_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "FK todos.id"
+          ],
+          "description_ko": "대상 할 일"
+        },
+        {
+          "name": "started_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "시작 시각"
+        },
+        {
+          "name": "ended_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열",
+            "ended_at >= started_at"
+          ],
+          "description_ko": "종료 시각"
+        },
+        {
+          "name": "actual_minutes",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            ">= 0"
+          ],
+          "description_ko": "실제 시간(분). 미입력 시 round((종료−시작)/60000)"
+        },
+        {
+          "name": "blocker",
+          "type": "TEXT",
+          "nullable": true,
+          "constraints": [
+            "0~1000자"
+          ],
+          "description_ko": "막힌 점 (비어 있으면 NULL)"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "기록 시각"
+        }
+      ]
+    },
+    {
+      "name": "retros",
+      "description_ko": "회고 개선점",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "PRIMARY KEY",
+            "AUTOINCREMENT"
+          ],
+          "description_ko": "개선점 id"
+        },
+        {
+          "name": "plan_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "FK plans.id"
+          ],
+          "description_ko": "회고 대상 계획"
+        },
+        {
+          "name": "improvement",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "1~1000자"
+          ],
+          "description_ko": "개선점 내용"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "작성 시각"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "from": "plan_revisions.plan_id",
+      "to": "plans.id",
+      "on": "ON DELETE CASCADE"
+    },
+    {
+      "from": "todos.plan_id",
+      "to": "plans.id",
+      "on": "ON DELETE CASCADE"
+    },
+    {
+      "from": "completions.todo_id",
+      "to": "todos.id",
+      "on": "ON DELETE CASCADE"
+    },
+    {
+      "from": "run_logs.todo_id",
+      "to": "todos.id",
+      "on": "ON DELETE CASCADE"
+    },
+    {
+      "from": "retros.plan_id",
+      "to": "plans.id",
+      "on": "ON DELETE CASCADE"
+    },
+    {
+      "from": "plans.applied_retro_id",
+      "to": "retros.id",
+      "on": "ON DELETE SET NULL"
+    }
+  ],
+  "unique_rules": [
+    {
+      "table": "plan_revisions",
+      "columns": [
+        "plan_id",
+        "revision_no"
+      ],
+      "description_ko": "계획별 revision 번호 중복 금지"
+    },
+    {
+      "table": "completions",
+      "columns": [
+        "todo_id"
+      ],
+      "description_ko": "할 일당 완료 기록 1건"
+    },
+    {
+      "table": "completions",
+      "columns": [
+        "idempotency_key"
+      ],
+      "description_ko": "같은 키로 중복 완료 불가. 다른 할 일에 이미 쓴 키는 409"
+    }
+  ],
+  "revision_rules": {
+    "create": "plans INSERT + plan_revisions(revision_no=1) INSERT를 한 batch로",
+    "update": "plans UPDATE + plan_revisions(revision_no=MAX+1) INSERT를 한 batch로. 기존 revision은 절대 수정하지 않음"
+  },
+  "soft_delete": {
+    "table": "todos",
+    "column": "deleted_at",
+    "rule_ko": "DELETE /api/todos/:id 는 deleted_at만 기록. 목록·회고 집계에서 제외, 수정·완료·재개·삭제 요청은 404"
+  },
+  "aggregation_rules": {
+    "endpoint": "GET /api/retro?plan_id=",
+    "target": "해당 계획(plan_id 없으면 전체)의 할 일 중 deleted_at IS NULL",
+    "evidence_order": "id 오름차순",
+    "metrics": {
+      "todo_count": {
+        "rule_ko": "대상 할 일 수",
+        "evidence": "대상 할 일 id 목록"
+      },
+      "done_count": {
+        "rule_ko": "status='done'인 대상 수",
+        "evidence": "해당 할 일 id"
+      },
+      "delayed_count": {
+        "rule_ko": "status='open' 이고 due_date < 오늘(Asia/Seoul). 마감일 없거나 완료한 할 일은 제외",
+        "evidence": "해당 할 일 id"
+      },
+      "blocked_count": {
+        "rule_ko": "blocker가 공백 아닌 run_log가 1개 이상인 대상 수",
+        "evidence": "해당 할 일 id"
+      },
+      "estimated_minutes": {
+        "rule_ko": "대상 할 일 estimated_minutes 합",
+        "evidence": "대상 할 일 id"
+      },
+      "actual_minutes": {
+        "rule_ko": "대상 할 일의 run_logs.actual_minutes 합",
+        "evidence": "run_log id 목록"
+      },
+      "diff_minutes": {
+        "rule_ko": "actual_minutes − estimated_minutes. 대상 없으면 0",
+        "evidence": null
+      }
+    },
+    "empty": "대상이 없으면 모든 값 0, 근거는 빈 배열"
+  }
+}

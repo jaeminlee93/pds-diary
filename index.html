@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.workers.dev http://127.0.0.1:8787 http://localhost:8787; style-src 'self' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; script-src 'self'; img-src 'self' data:">
+  <meta name="referrer" content="no-referrer">
+  <title>Plan-Do-See 다이어리</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1>Plan-Do-See 다이어리</h1>
+      </div>
+      <button type="button" id="export-btn" class="soft-btn">전체 내보내기</button>
+    </div>
+  </header>
+
+  <main class="wrap main">
+    <div class="notice" role="note" aria-labelledby="notice-title">
+      <p id="notice-title" class="notice-title">공개 안내</p>
+      <p id="public-notice">지금은 로그인이 없어 링크를 아는 사람은 누구나 볼 수 있습니다. 남이 봐도 괜찮은 내용만 넣으세요.</p>
+    </div>
+
+    <div id="conn-error" class="error-box" role="alert" hidden>
+      <p id="conn-error-text">서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도하세요.</p>
+      <button type="button" id="retry-btn" class="soft-btn soft-btn-sm">다시 시도</button>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="화면 선택">
+      <button type="button" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="true" tabindex="0">계획<span class="tab-en">Plan</span></button>
+      <button type="button" role="tab" id="tab-do" aria-controls="panel-do" aria-selected="false" tabindex="-1">할 일·실행<span class="tab-en">Do</span></button>
+      <button type="button" role="tab" id="tab-see" aria-controls="panel-see" aria-selected="false" tabindex="-1">회고<span class="tab-en">See</span></button>
+    </div>
+
+    <section id="panel-plan" class="tab-panel" role="tabpanel" aria-labelledby="tab-plan" tabindex="-1">
+      <div class="plan-layout">
+        <section class="card form-card" aria-labelledby="plan-form-title">
+          <h2 id="plan-form-title">새 계획 만들기</h2>
+          <p class="sub">기간과 성공 기준을 정해 두면 회고할 때 비교하기 쉽습니다.</p>
+          <div id="plan-form-slot"></div>
+        </section>
+        <section class="list-col" aria-labelledby="plan-list-title">
+          <div class="section-head">
+            <h2 id="plan-list-title">계획 목록</h2>
+          </div>
+          <div id="plan-list" class="stack"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="panel-do" class="tab-panel" role="tabpanel" aria-labelledby="tab-do" tabindex="-1" hidden>
+      <div class="card">
+        <div class="pick-row">
+          <label for="do-plan" class="pick-label">계획 선택</label>
+          <select id="do-plan" class="select"></select>
+        </div>
+      </div>
+      <section class="card" aria-labelledby="todo-form-title">
+        <h2 id="todo-form-title">할 일 추가</h2>
+        <div id="todo-form-slot"></div>
+      </section>
+      <section class="card" aria-labelledby="todo-list-title">
+        <div class="section-head">
+          <h2 id="todo-list-title" tabindex="-1">할 일 목록</h2>
+          <span id="todo-count" class="muted"></span>
+        </div>
+        <div id="todo-toolbar" class="toolbar"></div>
+        <p id="sort-text" class="sort-text" aria-live="polite"></p>
+        <ul id="todo-list" class="todo-list"></ul>
+      </section>
+    </section>
+
+    <section id="panel-see" class="tab-panel" role="tabpanel" aria-labelledby="tab-see" tabindex="-1" hidden>
+      <div class="card">
+        <div class="pick-row">
+          <label for="see-plan" class="pick-label">계획 선택</label>
+          <select id="see-plan" class="select"></select>
+        </div>
+        <p id="see-today" class="today"></p>
+      </div>
+      <section aria-labelledby="metrics-title">
+        <div class="section-head section-head-out">
+          <h2 id="metrics-title">회고 집계</h2>
+          <span class="muted">카드를 누르면 근거 기록을 볼 수 있습니다.</span>
+        </div>
+        <div id="metric-grid" class="metric-grid"></div>
+      </section>
+      <section id="evidence" class="card evidence" aria-labelledby="evidence-title" hidden>
+        <h2 id="evidence-title" tabindex="-1">근거 기록</h2>
+        <p id="evidence-rule" class="sub"></p>
+        <div id="evidence-body"></div>
+      </section>
+      <section class="card" aria-labelledby="retro-form-title">
+        <h2 id="retro-form-title">개선점 남기기</h2>
+        <p class="sub">이번 계획에서 배운 점을 한 줄로 남기면 다음 계획을 만들 때 고를 수 있습니다.</p>
+        <div id="retro-form-slot"></div>
+        <h3 class="list-title">이 계획의 개선점</h3>
+        <ul id="retro-list" class="retro-list"></ul>
+      </section>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

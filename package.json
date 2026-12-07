@@ -1,0 +1,12 @@
+{
+  "name": "pds-diary",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plan-Do-See 다이어리 (GitHub Pages + Cloudflare Workers + D1)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test worker/test/*.test.mjs",
+    "db:migrate:remote": "cd worker && npx wrangler d1 migrations apply pds-diary --remote",
+    "deploy": "cd worker && npx wrangler deploy"
+  }
+}
