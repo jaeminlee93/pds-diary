@@ -4,3 +4,4 @@ node_modules/
 *.log
 *-backup.sql
 worker/scripts/claim-legacy.sql
+worker/isolation-evidence.md
