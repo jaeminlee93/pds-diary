@@ -3,10 +3,10 @@
 -- 사용 방법
 -- 1. 화면에서 회원가입을 합니다.
 -- 2. 내 사용자 id를 확인합니다.
---    npx.cmd wrangler d1 execute pds-diary --remote --command="SELECT id, email FROM users"
+--    npx.cmd wrangler d1 execute pds-diary-v2 --remote --file=scripts/list-users.sql
 -- 3. 이 파일을 claim-legacy.sql로 복사하고, 아래 :USER_ID 6곳을 내 id 숫자로 바꿉니다. (예: 1)
 -- 4. worker 폴더에서 실행합니다.
---    npx.cmd wrangler d1 execute pds-diary --remote --file=scripts/claim-legacy.sql
+--    npx.cmd wrangler d1 execute pds-diary-v2 --remote --file=scripts/claim-legacy.sql
 -- 5. 화면을 새로 고쳐 기존 계획이 보이는지 확인합니다.
 --
 -- 주의
