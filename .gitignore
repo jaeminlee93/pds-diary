@@ -2,3 +2,5 @@ node_modules/
 .wrangler/
 .dev.vars
 *.log
+*-backup.sql
+worker/scripts/claim-legacy.sql

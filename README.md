@@ -1,18 +1,25 @@
 # Plan-Do-See 다이어리
 
-SKT ALEPH 과제 6 · 계획(Plan)·실행(Do)·회고(See) 데이터 연계
+SKT ALEPH 과제 6·7 · 계획(Plan)·실행(Do)·회고(See) 데이터 연계, 로그인과 사용자별 접근 제어
 
-- 결과물: https://jaeminlee93.github.io/pds-diary/
-- 서버(API): https://pds-diary-api.jaeminlee93.workers.dev/api/health
-- 로그인이 없습니다. 링크를 아는 사람은 누구나 볼 수 있으므로 공개돼도 괜찮은 내용만 넣습니다. 접근 제어는 과제 7에서 적용합니다.
+## 버전과 주소
+
+| 버전 | 화면 | 서버(API) | DB | 소스 |
+|---|---|---|---|---|
+| 과제 6 (로그인 없음, 고정) | https://jaeminlee93.github.io/pds-diary/ | https://pds-diary-api.jaeminlee93.workers.dev | D1 `pds-diary` | 저장소 맨 위 화면 파일, 서버 코드는 과제 6 제출 commit `664ada2` |
+| 과제 7 (로그인·접근 제어) | https://jaeminlee93.github.io/pds-diary/v2/ | https://pds-diary-v2.jaeminlee93.workers.dev | D1 `pds-diary-v2` (과제 6 DB 복사본 + `0002_auth.sql`) | `v2/` 화면, `worker/` 서버 |
+
+- 과제 6 결과물은 채점이 끝날 때까지 그대로 둡니다. 그래서 과제 7은 같은 저장소에서 주소·서버·DB를 따로 둡니다.
+- 과제 7 DB는 과제 6 DB를 내보내 복사한 뒤 인증 테이블을 더했습니다. 과제 6에서 입력한 본인 기록은 회원가입 뒤 `worker/scripts/claim-legacy.sql.example`로 본인 계정에 옮겼습니다.
+- 과제 7에서는 로그인한 사용자만 자기 기록을 볼 수 있습니다. 인증·세션·접근 제어 규칙은 `API-CONTRACT.md`에 있습니다.
 
 ## 구조
 
 | 구성 요소 | 위치 | 하는 일 |
 |---|---|---|
 | 화면 | GitHub Pages (`index.html`, `app.js`, `style.css`, `config.js`) | 계획·할 일·실행 기록·회고 화면 |
-| 서버 | Cloudflare Workers (`worker/src/`) | 입력 검사, 저장, 회고 집계, 내보내기 |
-| DB | Cloudflare D1 (`worker/migrations/0001_init.sql`) | 실제 데이터 보관 |
+| 서버 | Cloudflare Workers (`worker/src/app.js`, `worker/src/auth.js`) | 로그인·세션, 사용자별 접근 제어, 입력 검사, 저장, 회고 집계, 5일 관찰, 내보내기 |
+| DB | Cloudflare D1 (`worker/migrations/0001_init.sql`, `0002_auth.sql`) | 실제 데이터 보관 |
 | DB 설명서 | `contracts/pds-schema-v2.json` | 테이블·칼럼·관계·날짜 규칙 |
 | API 계약 | `API-CONTRACT.md` | 화면과 서버가 함께 따르는 요청·응답 규칙 |
 
@@ -62,7 +69,7 @@ SKT ALEPH 과제 6 · 계획(Plan)·실행(Do)·회고(See) 데이터 연계
 ## 직접 실행
 
 ```bash
-npm test                                   # 서버 자동 검사 25개 (의존성 없음, Node 22 이상)
+npm test                                   # 서버 자동 검사 44개 (의존성 없음, Node 22 이상)
 node dev-server.mjs                        # 메모리 DB 개발 서버 (127.0.0.1:8787)
 python -m http.server 8000                 # 화면: http://localhost:8000/?api=http://127.0.0.1:8787
 ```

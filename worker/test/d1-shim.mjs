@@ -3,7 +3,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const MIGRATION = fileURLToPath(new URL('../migrations/0001_init.sql', import.meta.url));
+// 운영과 같은 순서로 적용
+const MIGRATIONS = ['0001_init.sql', '0002_auth.sql'].map((f) =>
+  fileURLToPath(new URL(`../migrations/${f}`, import.meta.url))
+);
 const plain = (r) => (r ? { ...r } : null);
 
 class Statement {
@@ -37,10 +40,13 @@ class Statement {
   }
 }
 
-export function createD1() {
+// beforeAuth(raw): 0001 적용 뒤·0002 적용 전에 실행 (기존 데이터가 있는 운영 DB 흉내)
+export function createD1({ beforeAuth } = {}) {
   const raw = new DatabaseSync(':memory:');
   raw.exec('PRAGMA foreign_keys = ON;');
-  raw.exec(readFileSync(MIGRATION, 'utf8'));
+  raw.exec(readFileSync(MIGRATIONS[0], 'utf8'));
+  if (beforeAuth) beforeAuth(raw);
+  raw.exec(readFileSync(MIGRATIONS[1], 'utf8'));
   return {
     raw,
     prepare: (sql) => new Statement(raw, sql),

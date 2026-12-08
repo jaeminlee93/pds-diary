@@ -1,7 +1,11 @@
 {
   "schema_version": "pds-schema-v2",
+  "revision": 2,
   "database": "Cloudflare D1 (SQLite)",
-  "migration": "worker/migrations/0001_init.sql",
+  "migrations": [
+    "worker/migrations/0001_init.sql",
+    "worker/migrations/0002_auth.sql"
+  ],
   "time_rules": {
     "timestamps": "ISO 8601 UTC 문자열 (예: 2026-12-07T09:30:00.000Z)",
     "dates": "YYYY-MM-DD, Asia/Seoul 기준 날짜",
@@ -118,6 +122,16 @@
             "ISO 8601 UTC 문자열"
           ],
           "description_ko": "수정 시각"
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "constraints": [
+            "REFERENCES users(id)",
+            "0002_auth.sql에서 추가"
+          ],
+          "description_ko": "주인 사용자 id. 과제 7 이전 행은 NULL이며 누구에게도 보이지 않음"
         }
       ]
     },
@@ -327,6 +341,16 @@
             "ISO 8601 UTC 문자열"
           ],
           "description_ko": "삭제 표시 시각 (NULL = 살아 있음)"
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "constraints": [
+            "REFERENCES users(id)",
+            "0002_auth.sql에서 추가"
+          ],
+          "description_ko": "주인 사용자 id. 과제 7 이전 행은 NULL이며 누구에게도 보이지 않음"
         }
       ]
     },
@@ -372,6 +396,16 @@
             "ISO 8601 UTC 문자열"
           ],
           "description_ko": "완료 시각"
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "constraints": [
+            "REFERENCES users(id)",
+            "0002_auth.sql에서 추가"
+          ],
+          "description_ko": "주인 사용자 id. 과제 7 이전 행은 NULL이며 누구에게도 보이지 않음"
         }
       ]
     },
@@ -443,6 +477,16 @@
             "ISO 8601 UTC 문자열"
           ],
           "description_ko": "기록 시각"
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "constraints": [
+            "REFERENCES users(id)",
+            "0002_auth.sql에서 추가"
+          ],
+          "description_ko": "주인 사용자 id. 과제 7 이전 행은 NULL이며 누구에게도 보이지 않음"
         }
       ]
     },
@@ -486,6 +530,273 @@
             "ISO 8601 UTC 문자열"
           ],
           "description_ko": "작성 시각"
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "constraints": [
+            "REFERENCES users(id)",
+            "0002_auth.sql에서 추가"
+          ],
+          "description_ko": "주인 사용자 id. 과제 7 이전 행은 NULL이며 누구에게도 보이지 않음"
+        }
+      ]
+    },
+    {
+      "name": "users",
+      "description_ko": "사용자 계정",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "PRIMARY KEY",
+            "AUTOINCREMENT"
+          ],
+          "description_ko": "사용자 id"
+        },
+        {
+          "name": "email",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "UNIQUE",
+            "3~254자",
+            "앞뒤 공백 제거·소문자"
+          ],
+          "description_ko": "로그인 이메일"
+        },
+        {
+          "name": "password_hash",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "pbkdf2_sha256$100000$<salt_b64>$<hash_b64>"
+          ],
+          "description_ko": "PBKDF2-HMAC-SHA256 해시. 응답·내보내기에 넣지 않음"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "가입 시각"
+        },
+        {
+          "name": "password_changed_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": true,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "마지막 비밀번호 변경 시각"
+        }
+      ]
+    },
+    {
+      "name": "sessions",
+      "description_ko": "로그인 세션 (토큰 원문은 저장하지 않음)",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "PRIMARY KEY",
+            "AUTOINCREMENT"
+          ],
+          "description_ko": "세션 id"
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "REFERENCES users(id) ON DELETE CASCADE"
+          ],
+          "description_ko": "세션 주인"
+        },
+        {
+          "name": "token_hash",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "UNIQUE",
+            "SHA-256 hex 64자"
+          ],
+          "description_ko": "토큰의 SHA-256 해시"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "발급 시각"
+        },
+        {
+          "name": "expires_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "만료 시각 (발급 + 12시간)"
+        },
+        {
+          "name": "revoked_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": true,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "폐기 시각 (로그아웃·비밀번호 변경)"
+        }
+      ]
+    },
+    {
+      "name": "observations",
+      "description_ko": "5일 관찰: 하루 완료한 할 일 수",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "PRIMARY KEY",
+            "AUTOINCREMENT"
+          ],
+          "description_ko": "관찰 id"
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "REFERENCES users(id) ON DELETE CASCADE"
+          ],
+          "description_ko": "주인 사용자"
+        },
+        {
+          "name": "obs_date",
+          "type": "TEXT(DATE)",
+          "nullable": false,
+          "constraints": [
+            "YYYY-MM-DD",
+            "Asia/Seoul 날짜"
+          ],
+          "description_ko": "관찰 날짜"
+        },
+        {
+          "name": "value",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "value >= 0"
+          ],
+          "description_ko": "그날 완료한 할 일 수 (서버 계산)"
+        },
+        {
+          "name": "rule_phase",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "IN ('before','after')"
+          ],
+          "description_ko": "변경 전 규칙·변경 후 규칙"
+        },
+        {
+          "name": "note",
+          "type": "TEXT",
+          "nullable": true,
+          "constraints": [
+            "0~200자"
+          ],
+          "description_ko": "메모"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "처음 기록 시각"
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "마지막 덮어쓴 시각"
+        }
+      ]
+    },
+    {
+      "name": "rule_changes",
+      "description_ko": "규칙 변경 기록",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "PRIMARY KEY",
+            "AUTOINCREMENT"
+          ],
+          "description_ko": "변경 id"
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "constraints": [
+            "REFERENCES users(id) ON DELETE CASCADE"
+          ],
+          "description_ko": "주인 사용자"
+        },
+        {
+          "name": "changed_at",
+          "type": "TEXT(TIMESTAMP)",
+          "nullable": false,
+          "constraints": [
+            "ISO 8601 UTC 문자열"
+          ],
+          "description_ko": "변경 시각"
+        },
+        {
+          "name": "before_rule",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "1~500자"
+          ],
+          "description_ko": "바꾸기 전 규칙"
+        },
+        {
+          "name": "after_rule",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "1~500자"
+          ],
+          "description_ko": "바꾼 뒤 규칙"
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "nullable": false,
+          "constraints": [
+            "1~500자"
+          ],
+          "description_ko": "바꾼 이유"
         }
       ]
     }
@@ -520,6 +831,46 @@
       "from": "plans.applied_retro_id",
       "to": "retros.id",
       "on": "ON DELETE SET NULL"
+    },
+    {
+      "from": "plans.user_id",
+      "to": "users.id",
+      "on": "(없음) 계정 삭제 때 batch로 직접 삭제"
+    },
+    {
+      "from": "todos.user_id",
+      "to": "users.id",
+      "on": "(없음) 계정 삭제 때 batch로 직접 삭제"
+    },
+    {
+      "from": "completions.user_id",
+      "to": "users.id",
+      "on": "(없음) 계정 삭제 때 batch로 직접 삭제"
+    },
+    {
+      "from": "run_logs.user_id",
+      "to": "users.id",
+      "on": "(없음) 계정 삭제 때 batch로 직접 삭제"
+    },
+    {
+      "from": "retros.user_id",
+      "to": "users.id",
+      "on": "(없음) 계정 삭제 때 batch로 직접 삭제"
+    },
+    {
+      "from": "sessions.user_id",
+      "to": "users.id",
+      "on": "ON DELETE CASCADE"
+    },
+    {
+      "from": "observations.user_id",
+      "to": "users.id",
+      "on": "ON DELETE CASCADE"
+    },
+    {
+      "from": "rule_changes.user_id",
+      "to": "users.id",
+      "on": "ON DELETE CASCADE"
     }
   ],
   "unique_rules": [
@@ -544,6 +895,28 @@
         "idempotency_key"
       ],
       "description_ko": "같은 키로 중복 완료 불가. 다른 할 일에 이미 쓴 키는 409"
+    },
+    {
+      "table": "users",
+      "columns": [
+        "email"
+      ],
+      "description_ko": "이메일 중복 가입 불가 (409)"
+    },
+    {
+      "table": "sessions",
+      "columns": [
+        "token_hash"
+      ],
+      "description_ko": "토큰 해시 중복 불가"
+    },
+    {
+      "table": "observations",
+      "columns": [
+        "user_id",
+        "obs_date"
+      ],
+      "description_ko": "사용자·날짜당 1행. 다시 기록하면 덮어씀"
     }
   ],
   "revision_rules": {
@@ -590,5 +963,36 @@
       }
     },
     "empty": "대상이 없으면 모든 값 0, 근거는 빈 배열"
+  },
+  "auth_rules": {
+    "password_hash": "PBKDF2-HMAC-SHA256, 100000회, 사용자별 16바이트 무작위 소금, 32바이트 키, 상수 시간 비교",
+    "session": "무작위 32바이트 토큰(base64url). DB에는 SHA-256 hex만 저장. 12시간 만료. Authorization: Bearer 헤더로만 받음",
+    "logout": "현재 세션 revoked_at 기록",
+    "password_change": "그 사용자의 모든 세션 폐기 후 새 세션 1개 발급",
+    "public_endpoints": [
+      "GET /api/health",
+      "POST /api/auth/signup",
+      "POST /api/auth/login"
+    ]
+  },
+  "access_rules": {
+    "scope": "모든 데이터 쿼리에 user_id = 세션 사용자 조건. plan_revisions는 plans.user_id로 확인",
+    "other_user": "남의 행은 없는 행과 같이 404 not_found",
+    "spoofing": "URL·헤더·본문의 user_id는 무시",
+    "cross_reference": "todo.plan_id, run_log.todo_id, plan.applied_retro_id, retro.plan_id는 같은 사용자 행만 허용",
+    "legacy_rows": "user_id NULL 행은 누구에게도 안 보임. worker/scripts/claim-legacy.sql.example을 운영자가 직접 실행해 주인 지정",
+    "account_delete": "DELETE /api/me: 그 사용자의 모든 테이블 행을 한 batch로 삭제"
+  },
+  "observation_rules": {
+    "metric": "하루 완료한 할 일 수",
+    "unit": "개",
+    "timezone": "Asia/Seoul",
+    "week_start": "월요일",
+    "value": "서울 날짜 D에 completed_at이 있는 내 completions 수 (삭제한 할 일 제외). 서버만 계산",
+    "missing": "기록하지 않은 날은 0으로 채우지 않고 결측으로 두며 평균에서 뺀다",
+    "duplicate": "같은 날 다시 기록하면 덮어쓴다. 같은 할 일은 하루 1번만 센다",
+    "outlier": "값은 0 이상 정수만. 범위 밖 값은 저장하지 않는다",
+    "rounding": "평균은 소수 첫째 자리에서 반올림 (half-up)",
+    "past_dates": "오늘 포함 최근 7일만 기록 가능"
   }
 }

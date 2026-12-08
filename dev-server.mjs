@@ -1,6 +1,7 @@
 // 개발 전용 로컬 서버 (배포에 쓰지 않음)
 // 실제 Worker 코드(worker/src/app.js의 handle)를 node:http로 감싸고,
-// worker/test/d1-shim.mjs(node:sqlite 메모리 DB + migrations)로 D1을 흉내 냅니다.
+// worker/test/d1-shim.mjs(node:sqlite 메모리 DB + 0001_init.sql·0002_auth.sql 적용)로 D1을 흉내 냅니다.
+// 메모리 DB라 서버를 끄면 계정·기록이 모두 사라집니다.
 // 실행: node dev-server.mjs  → http://127.0.0.1:8787
 // 화면: python3 -m http.server 8000 → http://localhost:8000/?api=http://127.0.0.1:8787#plan
 import http from 'node:http';

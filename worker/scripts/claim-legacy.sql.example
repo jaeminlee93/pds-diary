@@ -1,0 +1,30 @@
+-- 기존 데이터(주인 없는 행)를 내 계정으로 옮기는 SQL 예시
+--
+-- 사용 방법
+-- 1. 화면에서 회원가입을 합니다.
+-- 2. 내 사용자 id를 확인합니다.
+--    npx.cmd wrangler d1 execute pds-diary --remote --command="SELECT id, email FROM users"
+-- 3. 이 파일을 claim-legacy.sql로 복사하고, 아래 :USER_ID 6곳을 내 id 숫자로 바꿉니다. (예: 1)
+-- 4. worker 폴더에서 실행합니다.
+--    npx.cmd wrangler d1 execute pds-diary --remote --file=scripts/claim-legacy.sql
+-- 5. 화면을 새로 고쳐 기존 계획이 보이는지 확인합니다.
+--
+-- 주의
+-- - user_id가 비어 있는 행만 바꿉니다. 이미 주인이 있는 행은 건드리지 않습니다.
+-- - 한 번만 실행하면 됩니다. 다시 실행해도 바뀌는 행이 없습니다.
+-- - 이 작업은 HTTP API로는 할 수 없습니다. 운영자만 직접 실행합니다.
+
+UPDATE plans       SET user_id = :USER_ID WHERE user_id IS NULL;
+UPDATE todos       SET user_id = :USER_ID WHERE user_id IS NULL;
+UPDATE completions SET user_id = :USER_ID WHERE user_id IS NULL;
+UPDATE run_logs    SET user_id = :USER_ID WHERE user_id IS NULL;
+UPDATE retros      SET user_id = :USER_ID WHERE user_id IS NULL;
+
+-- 확인: 모두 0이면 끝
+SELECT
+  (SELECT COUNT(*) FROM plans       WHERE user_id IS NULL) AS plans_left,
+  (SELECT COUNT(*) FROM todos       WHERE user_id IS NULL) AS todos_left,
+  (SELECT COUNT(*) FROM completions WHERE user_id IS NULL) AS completions_left,
+  (SELECT COUNT(*) FROM run_logs    WHERE user_id IS NULL) AS run_logs_left,
+  (SELECT COUNT(*) FROM retros      WHERE user_id IS NULL) AS retros_left,
+  (SELECT COUNT(*) FROM users       WHERE id = :USER_ID)   AS user_exists;

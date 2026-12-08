@@ -1,4 +1,5 @@
 // API 통합 테스트 (node:test + node:sqlite D1 흉내)
+// 과제 7부터 모든 데이터 요청은 로그인한 세션으로 보냄 (beforeEach에서 가입)
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle } from '../src/app.js';
@@ -8,10 +9,11 @@ const BASE = 'https://api.test';
 const ORIGIN = 'https://jaeminlee93.github.io';
 let db;
 let nowValue;
+let token;
 const now = () => new Date(nowValue);
 
 async function call(method, path, body, headers = {}) {
-  const init = { method, headers: { origin: ORIGIN, ...headers } };
+  const init = { method, headers: { origin: ORIGIN, authorization: `Bearer ${token}`, ...headers } };
   if (body !== undefined) {
     init.body = typeof body === 'string' ? body : JSON.stringify(body);
     init.headers['content-type'] = 'application/json';
@@ -44,9 +46,16 @@ async function mkTodo(plan_id, o = {}) {
 const retro = async (plan_id) => (await call('GET', `/api/retro${plan_id ? `?plan_id=${plan_id}` : ''}`)).data;
 const ids = (r) => r.data.items.map((x) => x.id);
 
-beforeEach(() => {
+beforeEach(async () => {
   db = createD1();
   nowValue = '2026-12-07T03:00:00.000Z'; // KST 12-07 12:00
+  token = null;
+  // 세션은 12시간. 이 파일의 테스트 시각(12-07 03:00 ~ 12-08 00:00)을 모두 덮도록 12-07 12:01에 가입
+  nowValue = '2026-12-07T12:01:00.000Z';
+  const r = await call('POST', '/api/auth/signup', { email: 'tester@example.com', password: 'password-1234' });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  token = r.data.token;
+  nowValue = '2026-12-07T03:00:00.000Z';
 });
 
 describe('health', () => {
@@ -395,7 +404,7 @@ describe('보안·검증', () => {
     const pre = await handle(
       new Request(BASE + '/api/todos/1/complete', {
         method: 'OPTIONS',
-        headers: { origin: ORIGIN, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type, idempotency-key' },
+        headers: { origin: ORIGIN, 'access-control-request-method': 'POST', 'access-control-request-headers': 'authorization, content-type, idempotency-key' },
       }),
       db,
       now
@@ -404,6 +413,7 @@ describe('보안·검증', () => {
     assert.equal(pre.headers.get('access-control-allow-origin'), ORIGIN);
     assert.match(pre.headers.get('access-control-allow-methods'), /DELETE/);
     assert.match(pre.headers.get('access-control-allow-headers'), /idempotency-key/);
+    assert.match(pre.headers.get('access-control-allow-headers'), /authorization/);
     const preBad = await handle(
       new Request(BASE + '/api/todos', { method: 'OPTIONS', headers: { origin: 'https://evil.example' } }),
       db,
@@ -454,7 +464,11 @@ describe('보안·검증', () => {
 
   test('내부 오류는 일반 메시지만 (스택 노출 없음)', async () => {
     const broken = { prepare() { throw new Error('SECRET stack detail'); }, batch() { throw new Error('x'); } };
-    const res = await handle(new Request(BASE + '/api/plans', { headers: { origin: ORIGIN } }), broken, now);
+    const res = await handle(
+      new Request(BASE + '/api/plans', { headers: { origin: ORIGIN, authorization: `Bearer ${token}` } }),
+      broken,
+      now
+    );
     assert.equal(res.status, 500);
     const text = await res.text();
     assert.doesNotMatch(text, /SECRET|stack|at /);

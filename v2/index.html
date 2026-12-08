@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.workers.dev http://127.0.0.1:8787 http://localhost:8787; style-src 'self' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; script-src 'self'; img-src 'self' data:">
+  <meta name="referrer" content="no-referrer">
+  <title>Plan-Do-See 다이어리</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="style.css?v=7">
+  <script src="config.js?v=7" defer></script>
+  <script src="app.js?v=7" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1>Plan-Do-See 다이어리</h1>
+      </div>
+      <div id="account-bar" class="account" hidden>
+        <p class="account-email"><span class="sr-only">로그인한 계정 </span><span id="account-email"></span></p>
+        <div class="account-actions">
+          <button type="button" id="export-btn" class="soft-btn soft-btn-sm">전체 내보내기</button>
+          <button type="button" id="pw-open-btn" class="soft-btn soft-btn-sm" aria-expanded="false" aria-controls="settings">비밀번호 변경</button>
+          <button type="button" id="del-open-btn" class="soft-btn soft-btn-sm ghost-danger" aria-expanded="false" aria-controls="settings">계정 삭제</button>
+          <button type="button" id="logout-btn" class="primary-btn primary-btn-sm">로그아웃</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap main">
+    <p id="boot-msg" class="muted boot-msg">로그인 상태를 확인하고 있습니다.</p>
+
+    <div id="conn-error" class="error-box" role="alert" hidden>
+      <p id="conn-error-text">서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도하세요.</p>
+      <button type="button" id="retry-btn" class="soft-btn soft-btn-sm">다시 시도</button>
+    </div>
+
+    <!-- 로그인 전 화면: 데이터 화면은 /api/me 확인 뒤에만 보입니다 -->
+    <section id="auth-screen" class="auth-screen" aria-labelledby="auth-title" hidden>
+      <div class="notice" role="note" aria-labelledby="notice-title">
+        <p id="notice-title" class="notice-title">접근 안내</p>
+        <p id="public-notice">로그인한 사용자만 자기 기록을 볼 수 있습니다. 심사하시는 분도 새 계정을 만들어 확인할 수 있습니다.</p>
+      </div>
+      <div class="card auth-card">
+        <h2 id="auth-title" class="sr-only">로그인 또는 회원가입</h2>
+        <p id="auth-msg" class="auth-msg" role="alert" hidden></p>
+        <div class="auth-tabs" role="tablist" id="auth-tabs" aria-label="로그인 또는 회원가입">
+          <button type="button" role="tab" id="auth-tab-login" aria-controls="auth-panel-login" aria-selected="true" tabindex="0">로그인</button>
+          <button type="button" role="tab" id="auth-tab-signup" aria-controls="auth-panel-signup" aria-selected="false" tabindex="-1">회원가입</button>
+        </div>
+        <div id="auth-panel-login" role="tabpanel" aria-labelledby="auth-tab-login"></div>
+        <div id="auth-panel-signup" role="tabpanel" aria-labelledby="auth-tab-signup" hidden></div>
+      </div>
+    </section>
+
+    <div id="app-screen" class="app-screen" hidden>
+    <section id="settings" class="card settings" aria-labelledby="settings-title" hidden>
+      <div class="section-head">
+        <h2 id="settings-title" tabindex="-1">계정 설정</h2>
+        <button type="button" id="settings-close" class="ghost-btn">닫기</button>
+      </div>
+      <div class="settings-grid">
+        <section id="pw-section" class="inline-box" aria-labelledby="pw-title">
+          <h3 id="pw-title" class="box-title" tabindex="-1">비밀번호 변경</h3>
+          <p class="hint">바꾸면 다른 기기의 로그인은 모두 끊기고, 이 기기만 로그인 상태로 남습니다.</p>
+          <div id="pw-form-slot"></div>
+        </section>
+        <section id="del-section" class="inline-box danger-zone" aria-labelledby="del-title">
+          <h3 id="del-title" class="box-title" tabindex="-1">계정 삭제</h3>
+          <p class="danger-note">계정을 지우면 내 계획·할 일·실행 기록·관찰 기록이 모두 함께 지워지며 되돌릴 수 없습니다.</p>
+          <p class="hint">지우기 전에 위의 전체 내보내기로 내 기록을 파일로 받아 둘 수 있습니다.</p>
+          <div id="del-form-slot"></div>
+        </section>
+      </div>
+    </section>
+
+    <div class="tabs" role="tablist" id="main-tabs" aria-label="화면 선택">
+      <button type="button" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="true" tabindex="0">계획<span class="tab-en">Plan</span></button>
+      <button type="button" role="tab" id="tab-do" aria-controls="panel-do" aria-selected="false" tabindex="-1">할 일·실행<span class="tab-en">Do</span></button>
+      <button type="button" role="tab" id="tab-see" aria-controls="panel-see" aria-selected="false" tabindex="-1">회고<span class="tab-en">See</span></button>
+      <button type="button" role="tab" id="tab-obs" aria-controls="panel-obs" aria-selected="false" tabindex="-1">5일 관찰<span class="tab-en">Observe</span></button>
+    </div>
+
+    <section id="panel-plan" class="tab-panel" role="tabpanel" aria-labelledby="tab-plan" tabindex="-1">
+      <div class="plan-layout">
+        <section class="card form-card" aria-labelledby="plan-form-title">
+          <h2 id="plan-form-title">새 계획 만들기</h2>
+          <p class="sub">기간과 성공 기준을 정해 두면 회고할 때 비교하기 쉽습니다.</p>
+          <div id="plan-form-slot"></div>
+        </section>
+        <section class="list-col" aria-labelledby="plan-list-title">
+          <div class="section-head">
+            <h2 id="plan-list-title">계획 목록</h2>
+          </div>
+          <div id="plan-list" class="stack"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="panel-do" class="tab-panel" role="tabpanel" aria-labelledby="tab-do" tabindex="-1" hidden>
+      <div class="card">
+        <div class="pick-row">
+          <label for="do-plan" class="pick-label">계획 선택</label>
+          <select id="do-plan" class="select"></select>
+        </div>
+      </div>
+      <section class="card" aria-labelledby="todo-form-title">
+        <h2 id="todo-form-title">할 일 추가</h2>
+        <div id="todo-form-slot"></div>
+      </section>
+      <section class="card" aria-labelledby="todo-list-title">
+        <div class="section-head">
+          <h2 id="todo-list-title" tabindex="-1">할 일 목록</h2>
+          <span id="todo-count" class="muted"></span>
+        </div>
+        <div id="todo-toolbar" class="toolbar"></div>
+        <p id="sort-text" class="sort-text" aria-live="polite"></p>
+        <ul id="todo-list" class="todo-list"></ul>
+      </section>
+    </section>
+
+    <section id="panel-see" class="tab-panel" role="tabpanel" aria-labelledby="tab-see" tabindex="-1" hidden>
+      <div class="card">
+        <div class="pick-row">
+          <label for="see-plan" class="pick-label">계획 선택</label>
+          <select id="see-plan" class="select"></select>
+        </div>
+        <p id="see-today" class="today"></p>
+      </div>
+      <section aria-labelledby="metrics-title">
+        <div class="section-head section-head-out">
+          <h2 id="metrics-title">회고 집계</h2>
+          <span class="muted">카드를 누르면 근거 기록을 볼 수 있습니다.</span>
+        </div>
+        <div id="metric-grid" class="metric-grid"></div>
+      </section>
+      <section id="evidence" class="card evidence" aria-labelledby="evidence-title" hidden>
+        <h2 id="evidence-title" tabindex="-1">근거 기록</h2>
+        <p id="evidence-rule" class="sub"></p>
+        <div id="evidence-body"></div>
+      </section>
+      <section class="card" aria-labelledby="retro-form-title">
+        <h2 id="retro-form-title">개선점 남기기</h2>
+        <p class="sub">이번 계획에서 배운 점을 한 줄로 남기면 다음 계획을 만들 때 고를 수 있습니다.</p>
+        <div id="retro-form-slot"></div>
+        <h3 class="list-title">이 계획의 개선점</h3>
+        <ul id="retro-list" class="retro-list"></ul>
+      </section>
+    </section>
+
+    <section id="panel-obs" class="tab-panel" role="tabpanel" aria-labelledby="tab-obs" tabindex="-1" hidden>
+      <section class="card" aria-labelledby="obs-rule-title">
+        <h2 id="obs-rule-title">관찰 규칙</h2>
+        <p class="sub">5일 동안 매일 같은 기준으로 하루 완료한 할 일 수를 기록합니다. 값은 서버가 완료 기록으로 셉니다.</p>
+        <dl id="obs-rules" class="rule-list"></dl>
+      </section>
+      <section class="card" aria-labelledby="obs-record-title">
+        <h2 id="obs-record-title">관찰 기록 남기기</h2>
+        <p id="obs-today" class="today"></p>
+        <div id="obs-form-slot"></div>
+      </section>
+      <section aria-labelledby="obs-summary-title">
+        <div class="section-head section-head-out">
+          <h2 id="obs-summary-title">요약</h2>
+          <span class="muted">같은 지표·같은 단위·같은 규칙으로 비교합니다.</span>
+        </div>
+        <div id="obs-summary" class="metric-grid obs-summary"></div>
+        <div id="obs-compare" class="compare-grid"></div>
+      </section>
+      <section class="card" aria-labelledby="obs-table-title">
+        <div class="section-head">
+          <h2 id="obs-table-title">날짜별 기록</h2>
+          <span id="obs-count" class="muted"></span>
+        </div>
+        <div id="obs-table-slot"></div>
+      </section>
+      <section class="card" aria-labelledby="rule-title">
+        <h2 id="rule-title">규칙 변경 기록</h2>
+        <p class="sub">규칙을 바꾼 날에 바꾸기 전·후 규칙과 이유를 남깁니다. 이후 기록은 변경 후 규칙으로 고르세요.</p>
+        <div id="rule-form-slot"></div>
+        <h3 class="list-title">변경 이력</h3>
+        <ul id="rule-list" class="retro-list"></ul>
+      </section>
+    </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
